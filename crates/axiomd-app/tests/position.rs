@@ -172,11 +172,16 @@ fn the_reader_is_never_shown_the_top_of_a_document_they_left_in_the_middle() {
     // half of the sequence in which the reader could have been shown its top.
     let frames = std::cell::Cell::new(0u32);
     again.wait_for("the document to be in the pane", || {
+        // Capture before asking which pane is showing: these are separate
+        // requests, and the document can arrive between them. If the pane is
+        // still the placeholder afterwards, this frame must have been blank.
+        // Otherwise the frame belongs to the transition checked below.
+        let frame = again.presented_pane();
         if again.pane_showing() == "document" {
             return true;
         }
         assert_is_the_blank_page(
-            &again.presented_pane(),
+            &frame,
             &format!("frame {} of a document being opened again", frames.get()),
         );
         frames.set(frames.get() + 1);
