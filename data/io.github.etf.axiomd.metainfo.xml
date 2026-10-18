@@ -92,6 +92,17 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.0.0" date="2026-10-17" type="stable">
+      <description>
+        <p>
+          Documents follow your desktop or chosen light and dark theme again,
+          including code blocks and diagrams. The editor offers spelling
+          corrections, Add to Dictionary, Ignore and a checking language in
+          the context menu. Check Spelling stays switched off for the window
+          where you turn it off while other windows follow your preference.
+        </p>
+      </description>
+    </release>
     <release version="0.9.2" date="2026-10-16" type="development">
       <description>
         <p>

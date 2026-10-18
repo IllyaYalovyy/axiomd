@@ -18,7 +18,7 @@
 %global appid io.github.etf.axiomd
 
 Name:           axiomd
-Version:        0.9.2
+Version:        1.0.0
 Release:        1%{?dist}
 Summary:        Read and write Markdown documents
 
@@ -100,6 +100,9 @@ glib-compile-schemas --strict --dry-run %{buildroot}%{_datadir}/glib-2.0/schemas
 %{_datadir}/icons/hicolor/symbolic/apps/%{appid}-symbolic.svg
 
 %changelog
+* Sat Oct 17 2026 Illya Yalovyy <yalovoy@gmail.com> - 1.0.0-1
+- Stable release with spelling corrections and desktop theme fixes.
+
 * Fri Oct 16 2026 Illya Yalovyy <yalovoy@gmail.com> - 0.9.2-1
 - The editor offers corrections for a misspelled word.
 

@@ -772,6 +772,15 @@ fn the_menus_check_spelling_row_stops_this_windows_checking_for_good() {
     // window, where they changed it.
     menu_on(&app, MISSPELT, "<Shift>F10");
     app.press(CHECK_SPELLING);
+    // libspelling 0.4.9's spelling_text_buffer_adapter_apply_tag deliberately
+    // leaves the word under the caret unmarked. Its delayed cursor update made
+    // waiting here, with the caret still in MISSPELT, depend on timing. Check
+    // that the row enabled checking and leave the caret on BLANK_LINE before
+    // asking for the underline, just as the checks above do.
+    assert!(
+        checking(&app),
+        "the menu did not resume checking when its row was pressed again",
+    );
     app.wait_for("the marks to come back with the row pressed again", || {
         app.misspelled() == vec![MISSPELT.to_owned()]
     });
