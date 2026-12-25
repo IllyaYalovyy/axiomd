@@ -2563,19 +2563,32 @@ fn on_a_session_bus(session: Option<&Session>) -> Option<(String, PathBuf)> {
 /// would claim if it had a bus (see [`launch_installed_flatpak`]).
 const APP_ID: &str = "io.github.etf.axiomd";
 
-/// The `axiomd` this harness drives: the one built beside the test binary running it,
-/// so a suite can never test a stale copy from somewhere else on the machine.
+/// The `axiomd` this harness drives: the one from the same build as the test binary
+/// running it, so a suite can never test a stale copy from somewhere else on the machine.
 fn binary() -> PathBuf {
+    let binary = profile_directory().join("axiomd");
+    assert!(binary.is_file(), "no axiomd binary at {}", binary.display());
+    binary
+}
+
+/// The directory cargo built the running test binary into: `target/debug`, or
+/// `target/release` for a budget.
+fn profile_directory() -> PathBuf {
     let executable = std::env::current_exe().expect("the running test binary");
-    let mut directory = executable.parent();
-    while let Some(candidate) = directory {
-        let binary = candidate.join("axiomd");
-        if binary.is_file() {
-            return binary;
-        }
-        directory = candidate.parent().filter(|_| candidate.ends_with("deps"));
-    }
-    panic!("no axiomd binary beside {}", executable.display());
+    profile_directory_of(&executable)
+        .unwrap_or_else(|| panic!("{} is not in a cargo build", executable.display()))
+        .to_path_buf()
+}
+
+/// Cargo has kept test binaries in two places: `<profile>/deps/`, and since 1.100
+/// `<profile>/build/<package>/<hash>/out/`. The nearest of those two directories is the
+/// one cargo made, whatever the checkout above it happens to be called.
+fn profile_directory_of(executable: &Path) -> Option<&Path> {
+    executable
+        .ancestors()
+        .skip(1)
+        .find(|directory| directory.ends_with("deps") || directory.ends_with("build"))
+        .and_then(Path::parent)
 }
 
 fn append_to(path: &Path) -> Stdio {
@@ -2586,4 +2599,44 @@ fn append_to(path: &Path) -> Stdio {
             .open(path)
             .unwrap_or_else(|error| panic!("open {path:?}: {error}")),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_profile_directory_is_found_from_either_place_cargo_keeps_test_binaries() {
+        for (executable, profile) in [
+            ("/src/target/debug/deps/e2e-71c4", "/src/target/debug"),
+            (
+                "/src/target/debug/build/axiomd-app/71c4/out/e2e-71c4",
+                "/src/target/debug",
+            ),
+            (
+                "/src/target/release/build/axiomd-app/71c4/out/perf-71c4",
+                "/src/target/release",
+            ),
+            // A checkout under a directory of the same name is not the build.
+            (
+                "/build/deps/axiomd/target/debug/deps/e2e-71c4",
+                "/build/deps/axiomd/target/debug",
+            ),
+            (
+                "/deps/build/axiomd/target/debug/build/axiomd-app/71c4/out/e2e-71c4",
+                "/deps/build/axiomd/target/debug",
+            ),
+        ] {
+            assert_eq!(
+                profile_directory_of(Path::new(executable)),
+                Some(Path::new(profile)),
+                "from {executable}",
+            );
+        }
+    }
+
+    #[test]
+    fn a_binary_cargo_did_not_build_has_no_profile_directory() {
+        assert_eq!(profile_directory_of(Path::new("/usr/bin/axiomd")), None);
+    }
 }

@@ -2620,7 +2620,9 @@ fn checksum(data: &[u8]) -> u32 {
         padded.push(0);
     }
     padded
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .fold(0u32, |total, word| total.wrapping_add(read_u32(word, 0)))
 }
 

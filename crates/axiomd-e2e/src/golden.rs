@@ -104,7 +104,9 @@ impl Screenshot {
     /// drew looks like, and never what a rendered document looks like.
     pub fn is_blank(&self) -> bool {
         self.pixels
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .all(|pixel| pixel == &self.pixels[..4])
     }
 
@@ -131,7 +133,9 @@ impl Screenshot {
     pub fn pixels_coloured(&self, colour: (u8, u8, u8)) -> usize {
         let (red, green, blue) = colour;
         self.pixels
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             // The layout is the one `gdk` downloads in: blue, green, red, alpha.
             .filter(|pixel| {
                 pixel[0].abs_diff(blue) <= CHANNEL_TOLERANCE
@@ -280,8 +284,10 @@ impl Screenshot {
     /// How many pixels moved further than anti-aliasing explains.
     fn changed_pixels(&self, other: &Screenshot) -> usize {
         self.pixels
-            .chunks_exact(4)
-            .zip(other.pixels.chunks_exact(4))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(other.pixels.as_chunks::<4>().0)
             .filter(|(here, there)| {
                 here.iter()
                     .zip(there.iter())
@@ -322,8 +328,10 @@ impl Screenshot {
         let mut pixels = Vec::with_capacity(self.pixels.len());
         for (here, there) in self
             .pixels
-            .chunks_exact(4)
-            .zip(other.pixels.chunks_exact(4))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(other.pixels.as_chunks::<4>().0)
         {
             let moved = here
                 .iter()
@@ -366,12 +374,7 @@ fn goldens_dir() -> PathBuf {
 /// Where a failed comparison leaves its evidence: beside the build, never in the
 /// source tree, so a failing run cannot look like a pending change to commit.
 fn artifacts_dir() -> PathBuf {
-    let executable = std::env::current_exe().expect("the running test binary");
-    let build = executable
-        .parent()
-        .and_then(|deps| deps.parent())
-        .expect("the build directory the test binary sits in");
-    build.join("e2e-artifacts")
+    crate::profile_directory().join("e2e-artifacts")
 }
 
 #[cfg(test)]
@@ -403,7 +406,9 @@ mod tests {
     fn anti_aliased_twin(of: &Screenshot) -> Screenshot {
         let pixels = of
             .pixels
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .enumerate()
             .flat_map(|(index, pixel)| {
                 let nudge = CHANNEL_TOLERANCE - (index % CHANNEL_TOLERANCE as usize) as u8;
