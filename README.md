@@ -170,7 +170,9 @@ without an explicit decision to change direction.
 
 ## Quality Gate
 
-Local tests are the gate — there is no CI/CD (deliberate decision, 2026-08-02):
+The local script remains the authoritative gate. GitHub Actions also runs it in a
+Fedora VM on pushes and pull requests, with performance soak tests enabled and no
+packaging skips allowed (owner request, 2026-11-09):
 
 ```bash
 ./scripts/quality.sh
@@ -178,3 +180,7 @@ Local tests are the gate — there is no CI/CD (deliberate decision, 2026-08-02)
 
 Rust: `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`.
 Project-specific checks live under `scripts/quality.d/`.
+
+Successful CI runs publish unsigned development RPMs, source RPMs, a source archive,
+and a Flatpak bundle as GitHub Actions artifacts, retained for 30 days. Failed runs
+retain diagnostics. See [CI and artifacts](docs/CI.md) for downloads and limitations.

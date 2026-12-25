@@ -92,6 +92,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="2.0.0" date="2026-11-09" type="development">
+      <description>
+        <p>Development packages are built and checked automatically for each pushed revision,
+        making upcoming changes available for testing as RPM and Flatpak downloads.</p>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-10-17" type="stable">
       <description>
         <p>

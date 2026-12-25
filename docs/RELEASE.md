@@ -14,9 +14,11 @@ account and a vendored source tarball, since COPR builders have no network.
 Snap, deb/PPA and AppImage are separate channels, separately decided, and are
 not part of this procedure.
 
-Nothing here is run by a service: the no-CI/CD ruling stands, the quality gate
-is the local script, and release artefacts are built by hand on the release
-machine.
+Stable releases follow the manual procedure below. The earlier no-CI/CD ruling
+was superseded by the owner's request on 2026-11-09: GitHub Actions now runs the
+local quality gate and produces unsigned development artifacts for each pushed
+revision. See [CI and artifacts](CI.md). CI does not submit to Flathub or create
+stable GitHub releases.
 
 Everything below is meant to be followed top to bottom. Where a step can be
 got wrong silently, the quality gate has a test that catches it — those are

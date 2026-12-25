@@ -1,0 +1,80 @@
+name: Tests and commit artifacts
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fedora:
+    name: Fedora 44 / x86_64 / full gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: lima-vm/lima-actions/setup@55627e31b78637bf254a8b2a14da8ea7d12564e5 # v1
+        with:
+          version: v2.3.0
+      - name: Free space for SDKs and build outputs
+        run: |
+          # Disposable GitHub-hosted runner only; these SDKs are unused by this job.
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          df -h /
+      - name: Start Fedora VM
+        run: limactl start --tty=false --plain --name=default --cpus=4 --memory=12 --disk=80 template://fedora-44
+      - name: Copy source to the guest disk
+        run: |
+          ssh lima-default 'mkdir -p ~/axiomd'
+          rsync -a --exclude=out --exclude=target --exclude=.claude --exclude=.ktask ./ lima-default:axiomd/
+      - name: Install build and test dependencies
+        run: |
+          set -o pipefail
+          mkdir -p out/ci
+          ssh lima-default 'cd ~/axiomd && ./scripts/ci-setup.sh' 2>&1 | tee out/ci/setup.log
+      - name: Run every supported quality check
+        run: |
+          # The unit tests initialise WebKit, which crashes without a display. A developer
+          # has a desktop; the VM gets a headless compositor. UI tests still start their own.
+          ssh lima-default bash -s <<'GATE'
+          set -euo pipefail
+          cd ~/axiomd
+          export XDG_RUNTIME_DIR=/run/user/$(id -u)
+          export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
+          systemd-run --user --unit=ci-display weston --backend=headless --socket=ci-display --idle-time=0
+          timeout 30 bash -c 'until test -S "$XDG_RUNTIME_DIR/ci-display"; do sleep 0.2; done'
+          export WAYLAND_DISPLAY=ci-display
+          python3 scripts/ci.py test </dev/null
+          GATE
+      - name: Build commit artifacts
+        run: |
+          set -o pipefail
+          ssh lima-default 'cd ~/axiomd && ./scripts/ci-package.sh' 2>&1 | tee out/ci/packages.log
+      - name: Collect VM diagnostics and artifacts
+        if: always()
+        run: |
+          mkdir -p out/ci
+          if ssh lima-default 'test -d ~/axiomd/out'; then
+            rsync -a lima-default:axiomd/out/ out/
+          fi
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: logs-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/ci/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Publish tested packages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: axiomd-fedora44-x86_64-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/packages/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
