@@ -500,7 +500,7 @@ fn said_by(about: &adw::AboutDialog) -> String {
 ///
 /// libadwaita keeps no getter for a link added with `add_link` (`Adw-1.gir`, 1.8.7),
 /// and a test asserting on the string we handed it would be asserting on our own
-/// argument. So the row itself is the answer: a link added this way is an
+/// argument. So the row itself is the answer: on 1.8 a link added this way is an
 /// `AdwActionRow` on the dialog's own `about.show-url` action, carrying the address as
 /// that action's target, while the built-in Website and Report an Issue rows are on
 /// `about.show-url-property` and carry the name of a property instead — so this finds
@@ -508,6 +508,19 @@ fn said_by(about: &adw::AboutDialog) -> String {
 /// one link added).
 fn offered_link(widget: &gtk::Widget) -> Option<String> {
     let row = widget.downcast_ref::<adw::ActionRow>()?;
+    // On libadwaita 1.10 the dialog uses AdwLinkRow for both kinds. Only the
+    // built-in rows have template IDs. Read the live URI without requiring 1.10
+    // at build time or relying on the translated title to identify a link.
+    if widget.type_().name() == "AdwLinkRow" {
+        if matches!(
+            widget.buildable_id().as_deref(),
+            Some("website_row" | "details_website_row" | "support_row" | "issue_row")
+        ) {
+            return None;
+        }
+        let address = widget.property::<String>("uri");
+        return Some(format!("link {}\t{address}", row.title()));
+    }
     let activates = widget.dynamic_cast_ref::<gtk::Actionable>()?;
     if activates.action_name().as_deref() != Some("about.show-url") {
         return None;

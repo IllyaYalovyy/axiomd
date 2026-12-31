@@ -212,6 +212,9 @@ impl Environment {
 
         // GTK reads these once at startup: the font, hinting and subpixel settings
         // pinned because they are what the developer's desktop would otherwise decide.
+        // Use the GNOME close-only window controls measured by the header tests.
+        // GTK uses 1024 units per dpi. Match fontconfig's 96 dpi below so a second
+        // WebKit view doesn't use the headless output's 25.4 dpi at 100% zoom.
         // Animations are named here too, but this is not what decides them — see
         // `pin_setting` below.
         //
@@ -227,7 +230,9 @@ impl Environment {
             format!(
                 "[Settings]\n\
                  gtk-enable-animations={animations}\n\
+                 gtk-decoration-layout=menu:close\n\
                  gtk-font-name=Cantarell 11\n\
+                 gtk-xft-dpi=98304\n\
                  gtk-xft-antialias=1\n\
                  gtk-xft-hinting=1\n\
                  gtk-xft-hintstyle=hintslight\n\
