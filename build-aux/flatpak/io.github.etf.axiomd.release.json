@@ -58,7 +58,7 @@
                     "type": "git",
                     "url": "https://github.com/IllyaYalovyy/axiomd.git",
                     "tag": "v2.0.0",
-                    "commit": "TAG-COMMIT-SHA"
+                    "commit": "4322008e11c9a9cca6451054d7b0ab5b721aeb3c"
                 },
                 "cargo-sources.json"
             ]
